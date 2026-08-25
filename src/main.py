@@ -34,13 +34,16 @@ EXIT_COMMANDS = {"sair", "exit", "quit", "finalizar"}
 
 
 def speak(tts: PyTTSX3Engine, player: AudioPlayer, text: str) -> None:
-    fd, path = tempfile.mkstemp(suffix=".mp3")
-    os.close(fd)
-    try:
-        tts.synthesize_to_file(text, path)
-        player.play(path)
-    finally:
-        os.remove(path)
+    def _play_async() -> None:
+        fd, path = tempfile.mkstemp(suffix=".mp3")
+        os.close(fd)
+        try:
+            tts.synthesize_to_file(text, path)
+            player.play(path)
+        finally:
+            os.remove(path)
+
+    threading.Thread(target=_play_async, daemon=True).start()
 
 
 def main() -> None:

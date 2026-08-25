@@ -5,7 +5,7 @@ import webrtcvad
 SAMPLE_RATE = 16000
 FRAME_DURATION_MS = 30
 FRAME_SIZE = int(SAMPLE_RATE * FRAME_DURATION_MS / 1000)
-SILENCE_LIMIT_FRAMES = 8  # 240ms de silêncio antes de parar (confortável pra falar)
+SILENCE_LIMIT_FRAMES = 5  # 150ms de silêncio antes de parar (mais responsivo)
 MAX_RECORD_SECONDS = 15
 
 
