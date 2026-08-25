@@ -1,0 +1,15 @@
+google-genai
+python-dotenv
+sounddevice
+numpy
+webrtcvad-wheels
+faster-whisper
+edge-tts
+playsound3
+pywebview
+openwakeword
+onnxruntime
+pycaw
+comtypes
+keyboard
+ddgs

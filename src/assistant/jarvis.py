@@ -1,0 +1,75 @@
+from src.assistant.tools.registry import ToolRegistry
+from src.assistant.tools.web_search_tool import WebSearchTool
+from src.llm.base import LLMProvider
+from src.memory.session_memory import SessionMemory
+
+
+class Jarvis:
+    def __init__(self, llm_provider: LLMProvider, memory: SessionMemory, tool_registry: ToolRegistry):
+        self._llm = llm_provider
+        self._memory = memory
+        self._tools = tool_registry
+        self._web_search = WebSearchTool()
+        self._response_cache = {}  # Cache simples de respostas frequentes
+
+    def handle_message(self, user_text: str) -> str:
+        # Cache simples: respostas pré-programadas para perguntas frequentes
+        cache_key = user_text.lower().strip(".,!? ")
+        if cache_key in self._response_cache:
+            response = self._response_cache[cache_key]
+            self._memory.add("user", user_text)
+            self._memory.add("assistant", response)
+            return response
+
+        # Verifica se o usuário pediu explicitamente pra pesquisar
+        if self._user_asked_to_search(user_text):
+            search_query = self._extract_search_query(user_text)
+            search_results = self._web_search.execute(search_query)
+            self._memory.add("user", user_text)
+            self._memory.add("assistant", f"[Pesquisa: {search_query}]\n{search_results}")
+
+            history_updated = self._memory.history()
+            final_response = self._llm.generate(
+                history_updated,
+                f"Com base nesses resultados, responda com detalhes.",
+                tools=self._tools.list()
+            )
+            self._memory.add("assistant", final_response)
+            return final_response
+
+        # Pergunta normal, processa com o LLM
+        history = self._memory.history()
+        response = self._llm.generate(history, user_text, tools=self._tools.list())
+        self._memory.add("user", user_text)
+        self._memory.add("assistant", response)
+        return response
+
+    def _user_asked_to_search(self, user_text: str) -> bool:
+        """Detecta se o usuário pediu explicitamente pra pesquisar"""
+        text_lower = user_text.lower()
+        search_triggers = [
+            "pesquisa", "pesquise",
+            "procura", "procure",
+            "busca", "busque",
+            "pesquisar", "procurar", "buscar",
+            "internet", "google",
+            "me conta sobre",
+            "me fala sobre",
+        ]
+        return any(trigger in text_lower for trigger in search_triggers)
+
+    def _extract_search_query(self, user_text: str) -> str:
+        """Extrai a query de pesquisa do texto do usuário"""
+        text_lower = user_text.lower()
+
+        # Remove comandos de pesquisa pra pegar só a query
+        for cmd in ["pesquisa", "pesquise", "procura", "procure", "busca", "busque", "pesquisar", "procurar", "buscar"]:
+            if cmd in text_lower:
+                return user_text.split(cmd, 1)[-1].strip()
+
+        return user_text.strip()
+
+    def set_cached_response(self, question: str, response: str) -> None:
+        """Adiciona resposta ao cache. Útil para respostas pré-programadas."""
+        key = question.lower().strip(".,!? ")
+        self._response_cache[key] = response

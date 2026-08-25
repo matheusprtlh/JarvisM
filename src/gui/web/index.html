@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>J.A.R.V.I.S. Widget</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&family=Share+Tech+Mono:wght@400&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg-dark: #0a0e27;
+    --bg-darker: #050a12;
+    --cyan: #00d9ff;
+    --cyan-bright: #00ffff;
+    --magenta: #ff006e;
+    --purple: #9d4edd;
+    --green: #00ff41;
+    --text: #ffffff;
+    --text-dim: #a0aec0;
+    --border: rgba(0, 217, 255, 0.2);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    background: linear-gradient(135deg, var(--bg-darker) 0%, #0d1b2a 100%);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 400;
+  }
+
+  .scanlines {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.15) 0px,
+      rgba(0, 0, 0, 0.15) 1px,
+      transparent 1px,
+      transparent 2px
+    );
+    opacity: 0.5;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    height: 100vh;
+    width: 100%;
+    padding: 12px 16px;
+    gap: 14px;
+    background: var(--bg-darker);
+  }
+
+  /* Header */
+  header {
+    text-align: center;
+    flex-shrink: 0;
+    min-width: 140px;
+  }
+
+  h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 14px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    color: var(--cyan-bright);
+    text-shadow:
+      0 0 10px var(--cyan),
+      0 0 20px var(--purple),
+      0 0 40px rgba(0, 217, 255, 0.3);
+    animation: glow 3s ease-in-out infinite;
+  }
+
+  @keyframes glow {
+    0%, 100% { text-shadow: 0 0 10px var(--cyan), 0 0 20px var(--purple); }
+    50% { text-shadow: 0 0 20px var(--cyan), 0 0 40px var(--purple), 0 0 60px rgba(0, 217, 255, 0.5); }
+  }
+
+  .status {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    min-height: 14px;
+    margin-top: 1px;
+  }
+
+  /* Visualization */
+  .hud-wrap {
+    flex-shrink: 0;
+    position: relative;
+    min-width: 120px;
+    height: 120px;
+  }
+
+  svg#hud {
+    filter: drop-shadow(0 0 20px rgba(0, 217, 255, 0.2));
+    width: 100px;
+    height: 100px;
+  }
+
+  /* Chat container */
+  .chat-container {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 8px;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .tick {
+    stroke: rgba(0, 217, 255, 0.25);
+    stroke-width: 0.7;
+  }
+
+  .tick.major {
+    stroke: rgba(0, 217, 255, 0.6);
+    stroke-width: 1.2;
+  }
+
+  body.active .tick.major {
+    stroke: var(--cyan-bright);
+    filter: drop-shadow(0 0 3px var(--cyan));
+    animation: tickGlow 1.5s ease-in-out infinite;
+  }
+
+  @keyframes tickGlow {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+  }
+
+  .ticks-group {
+    transform-origin: 70px 70px;
+    transform-box: view-box;
+    animation: spin 50s linear infinite;
+  }
+
+  body.active .ticks-group {
+    animation-duration: 10s;
+  }
+
+  .sweep {
+    fill: none;
+    stroke: var(--cyan);
+    stroke-width: 1.8;
+    stroke-dasharray: 40 380;
+    opacity: 0.9;
+    filter: drop-shadow(0 0 6px var(--cyan));
+  }
+
+  .sweep-group {
+    transform-origin: 70px 70px;
+    transform-box: view-box;
+    animation: spin 4s linear infinite;
+  }
+
+  body.active .sweep {
+    stroke: var(--magenta);
+    filter: drop-shadow(0 0 10px var(--magenta));
+  }
+
+  body.active .sweep-group {
+    animation-duration: 1.2s;
+  }
+
+  .mid-ring {
+    fill: none;
+    stroke: rgba(0, 217, 255, 0.2);
+    stroke-width: 0.8;
+  }
+
+  .orbit-group {
+    transform-origin: 70px 70px;
+    transform-box: view-box;
+    animation: spin 18s linear infinite reverse;
+  }
+
+  body.active .orbit-group {
+    animation-duration: 3.5s;
+  }
+
+  .orbit-line {
+    stroke: rgba(0, 217, 255, 0.15);
+    stroke-width: 0.7;
+  }
+
+  .orbit-node {
+    fill: var(--cyan);
+    filter: drop-shadow(0 0 4px var(--cyan));
+    animation: nodePulse 2s ease-in-out infinite;
+  }
+
+  body.active .orbit-node {
+    fill: var(--magenta);
+    filter: drop-shadow(0 0 6px var(--magenta));
+    animation: nodePulse 0.8s ease-in-out infinite;
+  }
+
+  @keyframes nodePulse {
+    0%, 100% { r: 2; opacity: 0.8; }
+    50% { r: 3.2; opacity: 1; }
+  }
+
+  .core-glow {
+    fill: rgba(0, 217, 255, 0.15);
+    filter: blur(2px);
+    animation: corePulse 3s ease-in-out infinite;
+  }
+
+  .core-dot {
+    fill: var(--cyan);
+    filter: drop-shadow(0 0 10px var(--cyan));
+    animation: corePulse 3s ease-in-out infinite;
+  }
+
+  body.active .core-glow,
+  body.active .core-dot {
+    animation-duration: 0.8s;
+  }
+
+  body.active .core-dot {
+    fill: var(--cyan-bright);
+    filter: drop-shadow(0 0 16px var(--cyan-bright)) drop-shadow(0 0 8px var(--purple));
+  }
+
+  @keyframes corePulse {
+    0%, 100% { opacity: 0.5; }
+    50% { opacity: 1; }
+  }
+
+  .corner {
+    stroke: var(--text-dim);
+    stroke-width: 1.3;
+    fill: none;
+    opacity: 0.6;
+  }
+
+  .hud-label {
+    fill: var(--text-dim);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 4.5px;
+    text-anchor: middle;
+    letter-spacing: 0.8px;
+    opacity: 0.7;
+  }
+
+  /* Chat */
+  .chat-log {
+    flex: 1;
+    width: 100%;
+    min-height: 60px;
+    max-height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 6px;
+    background: rgba(10, 14, 39, 0.6);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    backdrop-filter: blur(10px);
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 217, 255, 0.3) transparent;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .chat-log::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  .chat-log::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .chat-log::-webkit-scrollbar-thumb {
+    background: rgba(0, 217, 255, 0.3);
+    border-radius: 2px;
+  }
+
+  .chat-log::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 217, 255, 0.5);
+  }
+
+  .bubble {
+    margin: 6px 0;
+    padding: 8px 10px;
+    border-radius: 6px;
+    border: 1px solid;
+    font-size: 12px;
+    line-height: 1.4;
+    animation: bubbleIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes bubbleIn {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.95);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  .bubble.user {
+    margin-left: auto;
+    max-width: 85%;
+    background: linear-gradient(135deg, rgba(0, 136, 170, 0.15) 0%, rgba(0, 217, 255, 0.08) 100%);
+    border-color: rgba(0, 217, 255, 0.3);
+    box-shadow: 0 4px 15px rgba(0, 217, 255, 0.05);
+  }
+
+  .bubble.user:hover {
+    background: linear-gradient(135deg, rgba(0, 136, 170, 0.25) 0%, rgba(0, 217, 255, 0.15) 100%);
+    border-color: rgba(0, 217, 255, 0.5);
+  }
+
+  .bubble.jarvis {
+    margin-right: auto;
+    max-width: 85%;
+    background: linear-gradient(135deg, rgba(157, 78, 221, 0.15) 0%, rgba(0, 217, 255, 0.08) 100%);
+    border-color: rgba(157, 78, 221, 0.3);
+    box-shadow: 0 4px 15px rgba(157, 78, 221, 0.05);
+  }
+
+  .bubble.jarvis:hover {
+    background: linear-gradient(135deg, rgba(157, 78, 221, 0.25) 0%, rgba(0, 217, 255, 0.15) 100%);
+    border-color: rgba(157, 78, 221, 0.5);
+  }
+
+  .bubble-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 8px;
+    letter-spacing: 1px;
+    margin-bottom: 2px;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+
+  .bubble.user .bubble-label {
+    color: rgba(0, 217, 255, 0.7);
+  }
+
+  .bubble.jarvis .bubble-label {
+    color: rgba(157, 78, 221, 0.9);
+  }
+
+  .bubble-text {
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  /* Typing indicator */
+  .typing-indicator {
+    display: flex;
+    gap: 3px;
+    padding: 4px 0;
+  }
+
+  .typing-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--magenta);
+    animation: typingBounce 1.4s infinite;
+  }
+
+  .typing-dot:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+
+  .typing-dot:nth-child(3) {
+    animation-delay: 0.4s;
+  }
+
+  @keyframes typingBounce {
+    0%, 60%, 100% {
+      opacity: 0.5;
+      transform: translateY(0);
+    }
+    30% {
+      opacity: 1;
+      transform: translateY(-8px);
+    }
+  }
+
+  /* Button */
+  .mic-button {
+    min-width: 90px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: linear-gradient(135deg, rgba(0, 217, 255, 0.15) 0%, rgba(157, 78, 221, 0.1) 100%);
+    border: 1.5px solid var(--cyan);
+    color: var(--cyan);
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    position: relative;
+    overflow: hidden;
+    text-transform: uppercase;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .mic-button::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at center, rgba(0, 217, 255, 0.2) 0%, transparent 70%);
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+  }
+
+  .mic-button:hover:not(:disabled) {
+    background: linear-gradient(135deg, rgba(0, 217, 255, 0.25) 0%, rgba(157, 78, 221, 0.2) 100%);
+    border-color: var(--cyan-bright);
+    box-shadow:
+      0 0 20px rgba(0, 217, 255, 0.4),
+      0 0 40px rgba(157, 78, 221, 0.2),
+      inset 0 0 20px rgba(0, 217, 255, 0.05);
+    transform: translateY(-2px);
+  }
+
+  .mic-button:hover:not(:disabled)::before {
+    opacity: 1;
+  }
+
+  .mic-button:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+    border-color: rgba(0, 217, 255, 0.1);
+  }
+
+  .mic-button:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  .mic-icon {
+    width: 16px;
+    height: 16px;
+    filter: drop-shadow(0 0 4px var(--cyan));
+  }
+
+  .mic-icon path {
+    fill: currentColor;
+  }
+
+  /* Animations */
+  @keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  /* Responsiveness */
+  @media (max-width: 480px) {
+    .app {
+      padding: 10px;
+      gap: 6px;
+    }
+
+    h1 {
+      font-size: 13px;
+      letter-spacing: 2px;
+    }
+
+    .bubble {
+      font-size: 11px;
+    }
+
+    .mic-button {
+      font-size: 10px;
+      padding: 9px;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="scanlines"></div>
+<div class="app">
+  <header>
+    <h1>J.A.R.V.I.S.</h1>
+    <div id="status" class="status">Inicializando...</div>
+  </header>
+
+  <div class="hud-wrap">
+    <svg id="hud" viewBox="0 0 140 140">
+      <defs>
+        <filter id="glow">
+          <feGaussianBlur stdDeviation="2" result="coloredBlur" />
+          <feMerge>
+            <feMergeNode in="coloredBlur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+      <g class="corners">
+        <path class="corner" d="M6,18 L6,6 L18,6" />
+        <path class="corner" d="M122,6 L134,6 L134,18" />
+        <path class="corner" d="M134,122 L134,134 L122,134" />
+        <path class="corner" d="M18,134 L6,134 L6,122" />
+      </g>
+      <g id="ticks" class="ticks-group"></g>
+      <g class="sweep-group">
+        <circle class="sweep" cx="70" cy="70" r="60" />
+      </g>
+      <circle class="mid-ring" cx="70" cy="70" r="45" />
+      <g id="orbit" class="orbit-group"></g>
+      <circle class="core-glow" cx="70" cy="70" r="14" filter="url(#glow)" />
+      <circle class="core-dot" cx="70" cy="70" r="6" />
+      <text class="hud-label" x="70" y="12">STT</text>
+      <text class="hud-label" x="128" y="135">LLM</text>
+      <text class="hud-label" x="12" y="135">TTS</text>
+    </svg>
+  </div>
+
+  <div class="chat-container">
+    <div id="chatLog" class="chat-log"></div>
+    <button id="micButton" class="mic-button" disabled onclick="onMicClick()">
+    <svg class="mic-icon" viewBox="0 0 24 24">
+      <path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z" />
+    </svg>
+    <span>FALAR</span>
+    </button>
+  </div>
+</div>
+
+<script>
+  const svgNS = 'http://www.w3.org/2000/svg';
+  let isTyping = false;
+
+  function buildTicks() {
+    const g = document.getElementById('ticks');
+    const cx = 70, cy = 70, count = 48;
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * Math.PI * 2;
+      const isMajor = i % 4 === 0;
+      const outer = 60, inner = isMajor ? 53 : 57;
+      const x1 = cx + Math.cos(angle) * inner, y1 = cy + Math.sin(angle) * inner;
+      const x2 = cx + Math.cos(angle) * outer, y2 = cy + Math.sin(angle) * outer;
+      const line = document.createElementNS(svgNS, 'line');
+      line.setAttribute('x1', x1); line.setAttribute('y1', y1);
+      line.setAttribute('x2', x2); line.setAttribute('y2', y2);
+      line.setAttribute('class', 'tick ' + (isMajor ? 'major' : 'minor'));
+      g.appendChild(line);
+    }
+  }
+
+  function buildOrbit() {
+    const g = document.getElementById('orbit');
+    const cx = 70, cy = 70, radius = 45, count = 6;
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * Math.PI * 2;
+      const x = cx + Math.cos(angle) * radius, y = cy + Math.sin(angle) * radius;
+      const line = document.createElementNS(svgNS, 'line');
+      line.setAttribute('x1', cx); line.setAttribute('y1', cy);
+      line.setAttribute('x2', x); line.setAttribute('y2', y);
+      line.setAttribute('class', 'orbit-line');
+      g.appendChild(line);
+      const node = document.createElementNS(svgNS, 'circle');
+      node.setAttribute('cx', x); node.setAttribute('cy', y); node.setAttribute('r', 2);
+      node.setAttribute('class', 'orbit-node');
+      g.appendChild(node);
+    }
+  }
+
+  function setStatus(text) {
+    document.getElementById('status').textContent = text;
+  }
+
+  function setActive(active) {
+    document.body.classList.toggle('active', !!active);
+  }
+
+  function addMessage(role, text) {
+    const log = document.getElementById('chatLog');
+
+    if (isTyping && role === 'jarvis') {
+      isTyping = false;
+    }
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble ' + (role === 'user' ? 'user' : 'jarvis');
+
+    const label = document.createElement('div');
+    label.className = 'bubble-label';
+    label.textContent = role === 'user' ? 'VOCÊ' : 'JARVIS';
+
+    const body = document.createElement('div');
+    body.className = 'bubble-text';
+    body.textContent = text;
+
+    bubble.appendChild(label);
+    bubble.appendChild(body);
+    log.appendChild(bubble);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function showTypingIndicator() {
+    if (isTyping) return;
+    isTyping = true;
+
+    const log = document.getElementById('chatLog');
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble jarvis';
+    bubble.id = 'typingIndicator';
+
+    const label = document.createElement('div');
+    label.className = 'bubble-label';
+    label.textContent = 'JARVIS';
+
+    const typingDiv = document.createElement('div');
+    typingDiv.className = 'typing-indicator';
+    typingDiv.innerHTML = '<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>';
+
+    bubble.appendChild(label);
+    bubble.appendChild(typingDiv);
+    log.appendChild(bubble);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function removeTypingIndicator() {
+    const indicator = document.getElementById('typingIndicator');
+    if (indicator) {
+      indicator.remove();
+    }
+  }
+
+  function setMicEnabled(enabled) {
+    document.getElementById('micButton').disabled = !enabled;
+  }
+
+  function onMicClick() {
+    document.getElementById('micButton').disabled = true;
+    window.pywebview.api.on_falar();
+  }
+
+  buildTicks();
+  buildOrbit();
+</script>
+</body>
+</html>

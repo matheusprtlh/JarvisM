@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(\"venv/Scripts/python.exe\" --version)",
+      "Bash(venv/Scripts/python.exe -c ' *)",
+      "Bash(Get-ChildItem -Path \"C:\\\\Users\\\\Pichau\\\\Documents\\\\JarvisM\" -Force)",
+      "Bash(Select-Object Name, PSIsContainer)",
+      "Bash(Format-Table -AutoSize)",
+      "Skill(fewer-permission-prompts)"
+    ]
+  }
+}
