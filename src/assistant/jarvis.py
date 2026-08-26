@@ -22,23 +22,28 @@ class Jarvis:
             self._memory.add("assistant", response)
             return response
 
-        # Verifica se quer abrir pesquisa no navegador
-        if "abre" in user_text.lower() and "navegador" in user_text.lower() and "pesquisa" in user_text.lower():
+        # Verifica se quer ABRIR algo no navegador (com "abre")
+        if "abre" in user_text.lower() and ("google" in user_text.lower() or "youtube" in user_text.lower() or "navegador" in user_text.lower()):
             search_query = self._extract_search_query(user_text)
-            search_url = f"https://www.google.com/search?q={search_query.replace(' ', '+')}"
-            self._tools.list()  # Pega lista de tools disponíveis
-            # O LLM vai processar e usar a ferramenta de abrir URL
+
+            # Detecta qual plataforma
+            if "youtube" in user_text.lower():
+                search_url = f"https://www.youtube.com/results?search_query={search_query.replace(' ', '+')}"
+            else:
+                search_url = f"https://www.google.com/search?q={search_query.replace(' ', '+')}"
+
+            # Usa ferramentas completas (inclui OpenURLTool)
             history = self._memory.history()
             response = self._llm.generate(
                 history,
-                f"{user_text}\n\nAbra esta URL: {search_url}",
+                f"{user_text}\n\nAbra esta URL no navegador: {search_url}",
                 tools=self._tools.list()
             )
             self._memory.add("user", user_text)
             self._memory.add("assistant", response)
             return response
 
-        # Verifica se o usuário pediu explicitamente pra pesquisar
+        # Verifica se o usuário pediu explicitamente pra PESQUISAR (sem abrir)
         if self._user_asked_to_search(user_text):
             search_query = self._extract_search_query(user_text)
             search_results = self._web_search.execute(search_query)
@@ -47,23 +52,23 @@ class Jarvis:
             history = self._memory.history()
             final_response = self._llm.generate(
                 history,
-                f"{user_text}\n\n[Resultados de pesquisa recentes: {search_results}]\n\nSintetize uma resposta natural baseada nesses resultados.",
+                f"{user_text}\n\n[Resultados de pesquisa: {search_results}]\n\nSintetize uma resposta natural e completa baseada nesses resultados.",
                 tools=None
             )
             self._memory.add("assistant", final_response)
             return final_response
 
-        # Pergunta normal - tenta responder, se falhar pesquisa
+        # Pergunta normal - tenta responder, se falhar pesquisa automaticamente
         history = self._memory.history()
         response = self._llm.generate(history, user_text, tools=self._safe_tools or self._tools.list())
 
         # Se a resposta for vaga (não tenho informações recentes, não sei, etc), pesquisa automaticamente
-        if any(phrase in response.lower() for phrase in ["não tenho", "não sei", "não posso", "sem acesso", "recente"]):
+        if any(phrase in response.lower() for phrase in ["não tenho", "não sei", "não posso", "sem acesso", "recente", "infelizmente não"]):
             search_results = self._web_search.execute(user_text)
             history = self._memory.history()
             response = self._llm.generate(
                 history,
-                f"{user_text}\n\n[Resultados de pesquisa: {search_results}]\n\nCom base nisso, responda com detalhes.",
+                f"{user_text}\n\n[Resultados de pesquisa: {search_results}]\n\nCom base nisso, responda com detalhes e informações completas.",
                 tools=None
             )
 
