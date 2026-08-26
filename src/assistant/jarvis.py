@@ -11,6 +11,7 @@ class Jarvis:
         self._tools = tool_registry
         self._web_search = WebSearchTool()
         self._response_cache = {}  # Cache simples de respostas frequentes
+        self._safe_tools = None  # Será setado por main.py com apenas app/close/volume
 
     def handle_message(self, user_text: str) -> str:
         # Cache simples: respostas pré-programadas para perguntas frequentes
@@ -52,9 +53,20 @@ class Jarvis:
             self._memory.add("assistant", final_response)
             return final_response
 
-        # Pergunta normal, processa com o LLM
+        # Pergunta normal - tenta responder, se falhar pesquisa
         history = self._memory.history()
-        response = self._llm.generate(history, user_text, tools=self._tools.list())
+        response = self._llm.generate(history, user_text, tools=self._safe_tools or self._tools.list())
+
+        # Se a resposta for vaga (não tenho informações recentes, não sei, etc), pesquisa automaticamente
+        if any(phrase in response.lower() for phrase in ["não tenho", "não sei", "não posso", "sem acesso", "recente"]):
+            search_results = self._web_search.execute(user_text)
+            history = self._memory.history()
+            response = self._llm.generate(
+                history,
+                f"{user_text}\n\n[Resultados de pesquisa: {search_results}]\n\nCom base nisso, responda com detalhes.",
+                tools=None
+            )
+
         self._memory.add("user", user_text)
         self._memory.add("assistant", response)
         return response
