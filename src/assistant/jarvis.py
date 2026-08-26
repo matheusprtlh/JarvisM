@@ -27,8 +27,8 @@ class Jarvis:
             self._logger.log_assistant_response(response, tool_used="CACHE")
             return response
 
-        # Verifica se quer ABRIR algo no navegador (com "abre")
-        if "abre" in user_text.lower() and ("google" in user_text.lower() or "youtube" in user_text.lower() or "navegador" in user_text.lower()):
+        # Verifica se quer ABRIR algo no navegador (com "abre") - PRIORIDADE
+        if self._user_wants_to_open(user_text):
             search_query = self._extract_search_query(user_text)
 
             # Detecta qual plataforma
@@ -95,8 +95,14 @@ class Jarvis:
             "internet", "google",
             "me conta sobre",
             "me fala sobre",
+            "sim", "pode", "sim pode", "tá bom", "ok",  # Autorização para pesquisar
         ]
         return any(trigger in text_lower for trigger in search_triggers)
+
+    def _user_wants_to_open(self, user_text: str) -> bool:
+        """Detecta se o usuário quer ABRIR algo no navegador"""
+        text_lower = user_text.lower()
+        return "abre" in text_lower and ("google" in text_lower or "youtube" in text_lower or "navegador" in text_lower)
 
     def _extract_search_query(self, user_text: str) -> str:
         """Extrai a query de pesquisa do texto do usuário"""
