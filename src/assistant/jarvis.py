@@ -53,6 +53,20 @@ class Jarvis:
         if self._user_asked_to_search(user_text):
             search_query = self._extract_search_query(user_text)
             search_results = self._web_search.execute(search_query)
+
+            # Se os resultados parecem ruins (irrelevantes), tenta com melhor query
+            if any(phrase in search_results.lower() for phrase in ["programação", "sistema de saúde", "biblioteca", "código", "função"]):
+                # Pega contexto melhor do histórico
+                history = self._memory.history()
+                if history and len(history) > 2:
+                    # Tenta última mensagem assistente (pode ter mais contexto)
+                    for msg in reversed(history):
+                        if msg["role"] == "assistant" and len(msg["content"]) > 20:
+                            better_query = f"{msg['content'][:100]} {search_query}"
+                            search_results = self._web_search.execute(better_query)
+                            search_query = better_query
+                            break
+
             self._logger.log_tool_execution("WEB_SEARCH", search_query=search_query, result=search_results)
             self._memory.add("user", user_text)
 
@@ -114,18 +128,22 @@ class Jarvis:
         if text_lower in ["sim", "pode", "sim pode", "tá bom", "ok", "pode ser", "pode sim"]:
             history = self._memory.history()
             if history:
-                # Pega a última mensagem do usuário (anterior a "sim")
+                # Pega a última mensagem do usuário (anterior a "sim"), filtrando curtas
                 for msg in reversed(history):
                     if msg["role"] == "user":
-                        return msg["content"].strip()
+                        query = msg["content"].strip()
+                        # Ignora se a query anterior era muito curta ou genérica
+                        if len(query) > 5 and query.lower() not in ["sim", "ok", "pode", "tá bom"]:
+                            return query
             return "mais informações"
 
         # Remove comandos de pesquisa pra pegar só a query
         for cmd in ["pesquisa", "pesquise", "procura", "procure", "busca", "busque", "pesquisar", "procurar", "buscar"]:
             if cmd in text_lower:
-                return user_text.split(cmd, 1)[-1].strip()
+                query = user_text.split(cmd, 1)[-1].strip()
+                return query if len(query) > 3 else "mais informações"
 
-        return user_text.strip()
+        return user_text.strip() if len(user_text.strip()) > 3 else "mais informações"
 
     def set_cached_response(self, question: str, response: str) -> None:
         """Adiciona resposta ao cache. Útil para respostas pré-programadas."""

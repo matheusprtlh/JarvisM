@@ -28,3 +28,18 @@
 
 [21:57:41] JARVIS: Senhor, parece que os resultados da busca continuam trazendo apenas dados sobre programação e tecnologia SIM, sem relação com o filme Vingadores: Doomsday. Deseja que eu tente buscar com termos diferentes? [TOOL: WEB_SEARCH]
 
+[22:00:12] VOCÊ: me falha com a ouvilar um do filme Avengers Dums Day.
+
+[22:00:13] JARVIS: Posso pesquisar na internet pra voce sobre o filme Avengers: Doomsday?
+
+[22:00:22] VOCÊ: Sim.
+
+[22:00:25] 🔍 PESQUISA: Sim.
+  Resultado: 1. SIM.JS
+SIM.JS is an event-based discrete-event simulation library based on standardJavaScript. The library has been written in order to enable simulat...
+
+2. Remote SIM provisioning
+Remote SIM prov...
+
+[22:00:39] JARVIS: Desculpe, a pesquisa não trouxe informações sobre o filme Avengers: Doomsday, mas sim sobre bibliotecas de programação e sistemas de saúde. Posso tentar buscar novamente com outros termos? [TOOL: WEB_SEARCH]
+
