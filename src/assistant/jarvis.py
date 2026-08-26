@@ -2,6 +2,7 @@ from src.assistant.tools.registry import ToolRegistry
 from src.assistant.tools.web_search_tool import WebSearchTool
 from src.llm.base import LLMProvider
 from src.memory.session_memory import SessionMemory
+from src.logger import JarvisLogger
 
 
 class Jarvis:
@@ -12,14 +13,18 @@ class Jarvis:
         self._web_search = WebSearchTool()
         self._response_cache = {}  # Cache simples de respostas frequentes
         self._safe_tools = None  # Será setado por main.py com apenas app/close/volume
+        self._logger = JarvisLogger()
 
     def handle_message(self, user_text: str) -> str:
+        self._logger.log_user_message(user_text)
+
         # Cache simples: respostas pré-programadas para perguntas frequentes
         cache_key = user_text.lower().strip(".,!? ")
         if cache_key in self._response_cache:
             response = self._response_cache[cache_key]
             self._memory.add("user", user_text)
             self._memory.add("assistant", response)
+            self._logger.log_assistant_response(response, tool_used="CACHE")
             return response
 
         # Verifica se quer ABRIR algo no navegador (com "abre")
@@ -41,6 +46,7 @@ class Jarvis:
             )
             self._memory.add("user", user_text)
             self._memory.add("assistant", response)
+            self._logger.log_assistant_response(response, tool_used="OPEN_BROWSER")
             return response
 
         # Verifica se o usuário pediu explicitamente pra PESQUISAR (sem abrir)
@@ -56,6 +62,7 @@ class Jarvis:
                 tools=None
             )
             self._memory.add("assistant", final_response)
+            self._logger.log_assistant_response(final_response, tool_used="WEB_SEARCH")
             return final_response
 
         # Pergunta normal - tenta responder, se falhar pesquisa automaticamente
@@ -74,6 +81,7 @@ class Jarvis:
 
         self._memory.add("user", user_text)
         self._memory.add("assistant", response)
+        self._logger.log_assistant_response(response)
         return response
 
     def _user_asked_to_search(self, user_text: str) -> bool:
