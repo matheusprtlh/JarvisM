@@ -21,17 +21,32 @@ class Jarvis:
             self._memory.add("assistant", response)
             return response
 
+        # Verifica se quer abrir pesquisa no navegador
+        if "abre" in user_text.lower() and "navegador" in user_text.lower() and "pesquisa" in user_text.lower():
+            search_query = self._extract_search_query(user_text)
+            search_url = f"https://www.google.com/search?q={search_query.replace(' ', '+')}"
+            self._tools.list()  # Pega lista de tools disponíveis
+            # O LLM vai processar e usar a ferramenta de abrir URL
+            history = self._memory.history()
+            response = self._llm.generate(
+                history,
+                f"{user_text}\n\nAbra esta URL: {search_url}",
+                tools=self._tools.list()
+            )
+            self._memory.add("user", user_text)
+            self._memory.add("assistant", response)
+            return response
+
         # Verifica se o usuário pediu explicitamente pra pesquisar
         if self._user_asked_to_search(user_text):
             search_query = self._extract_search_query(user_text)
             search_results = self._web_search.execute(search_query)
             self._memory.add("user", user_text)
-            self._memory.add("assistant", f"[Pesquisa: {search_query}]\n{search_results}")
 
-            history_updated = self._memory.history()
+            history = self._memory.history()
             final_response = self._llm.generate(
-                history_updated,
-                f"Com base nesses resultados, responda com detalhes.",
+                history,
+                f"{user_text}\n\n[Resultados de pesquisa recentes: {search_results}]\n\nSintetize uma resposta natural baseada nesses resultados.",
                 tools=self._tools.list()
             )
             self._memory.add("assistant", final_response)
