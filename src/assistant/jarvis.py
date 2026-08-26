@@ -47,7 +47,7 @@ class Jarvis:
             final_response = self._llm.generate(
                 history,
                 f"{user_text}\n\n[Resultados de pesquisa recentes: {search_results}]\n\nSintetize uma resposta natural baseada nesses resultados.",
-                tools=self._tools.list()
+                tools=None
             )
             self._memory.add("assistant", final_response)
             return final_response
