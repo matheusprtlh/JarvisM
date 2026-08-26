@@ -53,6 +53,7 @@ class Jarvis:
         if self._user_asked_to_search(user_text):
             search_query = self._extract_search_query(user_text)
             search_results = self._web_search.execute(search_query)
+            self._logger.log_tool_execution("WEB_SEARCH", search_query=search_query, result=search_results)
             self._memory.add("user", user_text)
 
             history = self._memory.history()
@@ -72,6 +73,7 @@ class Jarvis:
         # Se a resposta for vaga (não tenho informações recentes, não sei, etc), pesquisa automaticamente
         if any(phrase in response.lower() for phrase in ["não tenho", "não sei", "não posso", "sem acesso", "recente", "infelizmente não"]):
             search_results = self._web_search.execute(user_text)
+            self._logger.log_tool_execution("WEB_SEARCH", search_query=user_text, result=search_results)
             history = self._memory.history()
             response = self._llm.generate(
                 history,
@@ -106,7 +108,17 @@ class Jarvis:
 
     def _extract_search_query(self, user_text: str) -> str:
         """Extrai a query de pesquisa do texto do usuário"""
-        text_lower = user_text.lower()
+        text_lower = user_text.lower().strip()
+
+        # Se é apenas autorização (sim, ok, pode), usa a pergunta anterior do histórico
+        if text_lower in ["sim", "pode", "sim pode", "tá bom", "ok", "pode ser", "pode sim"]:
+            history = self._memory.history()
+            if history:
+                # Pega a última mensagem do usuário (anterior a "sim")
+                for msg in reversed(history):
+                    if msg["role"] == "user":
+                        return msg["content"].strip()
+            return "mais informações"
 
         # Remove comandos de pesquisa pra pegar só a query
         for cmd in ["pesquisa", "pesquise", "procura", "procure", "busca", "busque", "pesquisar", "procurar", "buscar"]:

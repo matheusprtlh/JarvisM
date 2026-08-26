@@ -12,3 +12,19 @@
 
 [21:55:01] JARVIS: Abri a pesquisa no navegador com os filmes lançados a partir de junho de 2016. Quer que eu destaque algum em especial?
 
+[21:56:41] VOCÊ: Me fale o...
+
+[21:56:41] JARVIS: O que você gostaria de saber?
+
+[21:56:52] VOCÊ: me falho qual é o vilão do filme Vingadores Dums Day.
+
+[21:56:53] JARVIS: O vilão principal anunciado para o filme Vingadores: Doomsday é o Doutor Destino, que será interpretado por Robert Downey Jr. Posso pesquisar na internet pra você se quiser saber mais detalhes sobre essa escolha ou a história dele!
+
+[21:57:10] VOCÊ: Sim.
+
+[21:57:15] JARVIS: Desculpe, os resultados da busca trouxeram apenas informações técnicas sobre programação e tecnologia SIM, sem relação com o filme. Posso tentar uma nova busca com termos mais específicos sobre Vingadores: Doomsday, senhor? [TOOL: WEB_SEARCH]
+
+[21:57:36] VOCÊ: Sim.
+
+[21:57:41] JARVIS: Senhor, parece que os resultados da busca continuam trazendo apenas dados sobre programação e tecnologia SIM, sem relação com o filme Vingadores: Doomsday. Deseja que eu tente buscar com termos diferentes? [TOOL: WEB_SEARCH]
+

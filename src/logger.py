@@ -25,9 +25,16 @@ class JarvisLogger:
         self._write(message)
         print(message.strip())
 
-    def log_tool_execution(self, tool_name: str, args: dict, result: str) -> None:
+    def log_tool_execution(self, tool_name: str, args: dict = None, result: str = None, search_query: str = None) -> None:
         timestamp = datetime.now().strftime("%H:%M:%S")
-        message = f"[{timestamp}] ⚙️ TOOL ATIVADA: {tool_name}\n  Args: {args}\n  Resultado: {result}\n"
+        if tool_name == "WEB_SEARCH" and search_query:
+            message = f"[{timestamp}] 🔍 PESQUISA: {search_query}\n  Resultado: {result[:200]}...\n"
+        else:
+            message = f"[{timestamp}] ⚙️ TOOL: {tool_name}\n"
+            if args:
+                message += f"  Args: {args}\n"
+            if result:
+                message += f"  Resultado: {result}\n"
         self._write(message)
         print(message.strip())
 
