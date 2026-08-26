@@ -30,5 +30,5 @@ class EdgeTTSEngine(TextToSpeech):
         future.result(timeout=30)
 
     async def _synthesize(self, text: str, path: str) -> None:
-        communicate = edge_tts.Communicate(text, self._voice)
+        communicate = edge_tts.Communicate(text, self._voice, rate="+20%")
         await communicate.save(path)

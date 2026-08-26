@@ -4,7 +4,7 @@ sounddevice
 numpy
 webrtcvad-wheels
 faster-whisper
-pyttsx3
+edge-tts
 playsound3
 pywebview
 openwakeword

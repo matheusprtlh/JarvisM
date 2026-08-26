@@ -27,13 +27,13 @@ from src.gui.webview_window import WebChatWindow
 from src.llm.gemini_provider import GeminiProvider
 from src.memory.session_memory import SessionMemory
 from src.stt.whisper_stt import WhisperSTT
-from src.tts.pyttsx3_engine import PyTTSX3Engine
+from src.tts.edge_tts_engine import EdgeTTSEngine
 from src.wakeword.detector import WakeWordDetector
 
 EXIT_COMMANDS = {"sair", "exit", "quit", "finalizar"}
 
 
-def speak(tts: PyTTSX3Engine, player: AudioPlayer, text: str) -> None:
+def speak(tts: EdgeTTSEngine, player: AudioPlayer, text: str) -> None:
     def _play_async() -> None:
         fd, path = tempfile.mkstemp(suffix=".mp3")
         os.close(fd)
@@ -60,7 +60,7 @@ def main() -> None:
     jarvis = Jarvis(llm_provider=llm, memory=memory, tool_registry=tools)
 
     recorder = MicRecorder()
-    tts = PyTTSX3Engine()
+    tts = EdgeTTSEngine(voice=config.TTS_VOICE)
     player = AudioPlayer()
     stt: WhisperSTT | None = None
     session_ended = threading.Event()
