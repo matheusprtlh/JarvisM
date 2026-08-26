@@ -21,6 +21,7 @@ from src.assistant.jarvis import Jarvis
 from src.assistant.tools.registry import ToolRegistry
 from src.assistant.tools.app_tool import OpenAppTool, CloseAppTool
 from src.assistant.tools.url_tool import OpenURLTool
+from src.assistant.tools.screenshot_tool import ScreenshotTool
 from src.audio.player import AudioPlayer
 from src.audio.recorder import MicRecorder
 from src.gui.webview_window import WebChatWindow
@@ -57,6 +58,7 @@ def main() -> None:
     tools.register(OpenAppTool())
     tools.register(CloseAppTool())
     tools.register(OpenURLTool())
+    tools.register(ScreenshotTool())
     jarvis = Jarvis(llm_provider=llm, memory=memory, tool_registry=tools)
 
     recorder = MicRecorder(vad_aggressiveness=3)

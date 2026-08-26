@@ -43,6 +43,11 @@ O Jarvis pode executar ações além de conversar:
 - **Desmutar**: "Desmuta o áudio"
 - **Ver nível**: "Qual é o volume?"
 
+#### 📸 Tirar Screenshot
+- **Comando**: "Tira um print", "Captura a tela", "Tira uma foto da tela"
+- **Exemplo**: "Tira um print do que está na tela"
+- Screenshot é salvo em `screenshots/` com timestamp no nome
+
 ## 📋 Requisitos
 
 - **Windows 10/11** (com WebView2 — já pré-instalado)

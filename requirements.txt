@@ -13,3 +13,4 @@ pycaw
 comtypes
 keyboard
 ddgs
+pillow
