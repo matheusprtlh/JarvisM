@@ -49,6 +49,7 @@ class Jarvis:
         # Verifica se o usuário pediu explicitamente pra PESQUISAR (sem abrir)
         if self._user_asked_to_search(user_text):
             search_query = self._extract_search_query(user_text)
+            search_query = self._improve_search_query(search_query)
             search_results = self._web_search.execute(search_query)
 
             # Se os resultados parecem ruins (irrelevantes), tenta com melhor query
@@ -76,18 +77,24 @@ class Jarvis:
             self._memory.add("assistant", final_response)
             return final_response
 
-        # Pergunta normal - tenta responder, se falhar pesquisa automaticamente
+        # Pergunta normal - tenta responder
         history = self._memory.history()
         response = self._llm.generate(history, user_text, tools=self._safe_tools or self._tools.list())
 
-        # Se a resposta for vaga (não tenho informações recentes, não sei, etc), pesquisa automaticamente
-        if any(phrase in response.lower() for phrase in ["não tenho", "não sei", "não posso", "sem acesso", "recente", "infelizmente não"]):
-            search_results = self._web_search.execute(user_text)
-            self._logger.log_tool_execution("WEB_SEARCH", search_query=user_text, result=search_results)
+        # Se a resposta for vaga (precisa pesquisa), faz automático SEM PERGUNTAR
+        needs_search = any(phrase in response.lower() for phrase in [
+            "não tenho", "não sei", "não posso", "sem acesso", "recente", "infelizmente não",
+            "posso pesquisar", "poderia pesquisar", "internet", "buscar"
+        ])
+
+        if needs_search:
+            improved_query = self._improve_search_query(user_text)
+            search_results = self._web_search.execute(improved_query)
+            self._logger.log_tool_execution("WEB_SEARCH", search_query=improved_query, result=search_results)
             history = self._memory.history()
             response = self._llm.generate(
                 history,
-                f"{user_text}\n\n[Resultados de pesquisa: {search_results}]\n\nCom base nisso, responda com detalhes e informações completas.",
+                f"{user_text}\n\n[Resultados de pesquisa: {search_results}]\n\nResponda com detalhes e informações completas baseadas nesses resultados. Não mencione que pesquisou.",
                 tools=None
             )
 
@@ -114,6 +121,21 @@ class Jarvis:
         """Detecta se o usuário quer ABRIR algo no navegador"""
         text_lower = user_text.lower()
         return "abre" in text_lower and ("google" in text_lower or "youtube" in text_lower or "navegador" in text_lower)
+
+    def _improve_search_query(self, query: str) -> str:
+        """Melhora a query removendo termos genéricos e adicionando contexto"""
+        # Remove palavras muito comuns que prejudicam a busca
+        stop_words = ["é", "o", "a", "para", "que", "mais", "menos", "muito", "pouco", "me", "fale", "falho"]
+        words = [w for w in query.lower().split() if w not in stop_words and len(w) > 2]
+
+        # Reconstrói query com palavras mais relevantes
+        improved = " ".join(words)
+
+        # Adiciona aspas em nomes/termos específicos
+        if any(x in improved for x in ["filme", "ator", "diretor", "série"]):
+            improved = f'"{improved}"'
+
+        return improved if improved else query
 
     def _extract_search_query(self, user_text: str) -> str:
         """Extrai a query de pesquisa do texto do usuário"""
