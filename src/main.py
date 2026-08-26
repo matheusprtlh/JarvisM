@@ -59,7 +59,7 @@ def main() -> None:
     tools.register(OpenURLTool())
     jarvis = Jarvis(llm_provider=llm, memory=memory, tool_registry=tools)
 
-    recorder = MicRecorder()
+    recorder = MicRecorder(vad_aggressiveness=3)
     tts = EdgeTTSEngine(voice=config.TTS_VOICE)
     player = AudioPlayer()
     stt: WhisperSTT | None = None
